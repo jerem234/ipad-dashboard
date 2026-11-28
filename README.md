@@ -145,7 +145,6 @@ New quotes show up at the next quote change. Tap the quote on the iPad to change
 | `nightStart`, `nightEnd` | `"21:30"`, `"06:00"` | Night mode hours (24-hour time) |
 | `quoteMinutes` | `60` | How often the quote changes |
 | `weatherMinutes` | `30` | How often the weather refreshes |
-| `nasaApiKey` | `"DEMO_KEY"` | Key for the NASA picture. The demo key is rate-limited; a free key from api.nasa.gov is more reliable |
 
 After editing, reload the dashboard. The iPad also reloads itself every night at 3 AM.
 

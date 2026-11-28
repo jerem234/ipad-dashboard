@@ -478,7 +478,10 @@ body.night .apod:after {
     linear-gradient(to top, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0) 45%);
   transition: background-color 0.4s ease;
 }
-.apod.expanded .apod-shade { background-color: rgba(0, 0, 0, 0.72); }
+.apod.expanded .apod-shade { background-color: rgba(0, 0, 0, 0.55); }
+/* Blur the photo behind the explanation so the text stays readable */
+.apod.expanded .apod-img { -webkit-filter: blur(14px) brightness(0.7); filter: blur(14px) brightness(0.7); }
+body.night .apod.expanded .apod-img { -webkit-filter: grayscale(1) blur(14px) brightness(0.35); filter: grayscale(1) blur(14px) brightness(0.35); }
 
 .apod-head, .apod-status, .apod-info { position: relative; z-index: 1; }
 .apod-head { color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }

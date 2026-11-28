@@ -572,12 +572,15 @@
 
   // ---------------- NASA Astronomy Picture of the Day ----------------
 
-  var APOD_KEY = "dashboard.apod";
+  // NASA's APOD feed on science.nasa.gov (the old api.nasa.gov APOD API was
+  // retired in December 2026). No key needed; it lists the newest posts first.
+  var APOD_FEED = "https://science.nasa.gov/wp-json/wp/v2/apod-basic?per_page=3";
+  var APOD_KEY = "dashboard.apod.v2"; // saved copy of the last good picture
   var apodData = null;
 
   // APOD publishes on US Eastern time, so "today" means today in New York
-  function easternDate(offsetDays) {
-    var d = new Date(Date.now() + (offsetDays || 0) * 86400000);
+  function easternDate() {
+    var d = new Date();
     try {
       var p = new Intl.DateTimeFormat("en-US", {
         timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"
@@ -589,29 +592,40 @@
     }
   }
 
-  function fetchApod(date) {
-    var url = "https://api.nasa.gov/planetary/apod?thumbs=true&api_key=" +
-      encodeURIComponent(cfg.nasaApiKey || "DEMO_KEY") + (date ? "&date=" + date : "");
-    return fetch(url).then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    }).then(function (d) {
-      if (!isGoodApod(d)) throw new Error("Unusable entry for " + (d && d.date));
-      return d;
-    });
+  // The feed's text fields are HTML. DOMParser reads them without running
+  // scripts or loading images.
+  function htmlText(html) {
+    if (!html) return "";
+    var doc = new DOMParser().parseFromString(String(html), "text/html");
+    return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
   }
 
-  // NASA's API sometimes returns a placeholder (the site's logo and "NASA Science")
-  function isGoodApod(d) {
-    if (!d || !d.title || !d.date) return false;
-    if (/^(APOD\s*-\s*)?NASA Science$/i.test(d.title)) return false;
-    if (/nasa-logo/i.test(d.url || "")) return false;
-    return !!(apodImageUrl(d) || d.media_type === "video");
+  // Ask NASA's image server for an iPad-sized copy instead of the full original
+  function sizedImage(url) {
+    if (!url) return "";
+    var m = /^(https:\/\/assets\.science\.nasa\.gov\/dynamicimage\/[^?]+)(?:\?(.*))?$/.exec(url);
+    if (!m) return url;
+    var w = /(?:^|&)w=(\d+)/.exec(m[2] || "");
+    return w && +w[1] <= 1600 ? url : m[1] + "?w=1600&fit=clip";
   }
 
-  function apodImageUrl(d) {
-    if (d.media_type === "image") return d.url;
-    return d.thumbnail_url || ""; // videos: the API's thumbnail, when it has one
+  // Turn a feed post into what the card shows; null if it's unusable
+  function toApod(post) {
+    if (!post || !post.date || !post.title) return null;
+    var text = htmlText(post.explanation)
+      .replace(/^Explanation:\s*/i, "")
+      .replace(/\s*Tomorrow['’]s picture:[\s\S]*$/i, "");
+    var credit = htmlText(post.copyright || post.credit);
+    if (credit.length > 70) credit = credit.slice(0, 68).replace(/[\s,;]+\S*$/, "") + "…";
+    var d = {
+      date: String(post.date).slice(0, 10),
+      title: htmlText(post.title),
+      media_type: post.media_type,
+      image: sizedImage(post.hdurl),
+      explanation: text,
+      copyright: credit
+    };
+    return d.title && (d.image || d.media_type === "video") ? d : null;
   }
 
   // Shrink the caption until it fits inside the card
@@ -633,12 +647,12 @@
     $("apodTitle").textContent = d.title;
     var p = d.date.split("-");
     var meta = MONTHS[+p[1] - 1] + " " + +p[2];
-    if (d.copyright) meta += " · © " + d.copyright.replace(/\s+/g, " ").trim();
-    if (d.media_type !== "image") meta += " · Video";
+    if (d.copyright) meta += " · © " + d.copyright;
+    if (d.media_type === "video") meta += " · Video";
     $("apodMeta").textContent = meta;
-    $("apodText").textContent = d.explanation || "";
+    $("apodText").textContent = d.explanation;
 
-    var img = $("apodImg"), src = apodImageUrl(d);
+    var img = $("apodImg"), src = d.image;
     if (src && img.getAttribute("src") !== src) {
       img.classList.remove("loaded");
       img.onload = function () { img.classList.add("loaded"); };
@@ -652,24 +666,21 @@
   function loadApod() {
     var cached = null;
     try { cached = JSON.parse(localStorage.getItem(APOD_KEY)); } catch (e) {}
-    if (!isGoodApod(cached)) cached = null;
+    if (cached && !cached.title) cached = null;
     if (cached && !apodData) renderApod(cached);
     // Already have today's: no need to ask NASA again
-    if (cached && cached.date === easternDate()) return;
+    if (apodData && apodData.date >= easternDate()) return;
 
-    // Today's entry is sometimes late or broken. With a picture already on
-    // screen, keep it and try again next hour; with none, walk back a few days.
-    var tries = cached ? 0 : 3;
-    function attempt(back) {
-      return fetchApod(back ? easternDate(-back) : null).catch(function (err) {
-        if (back >= tries) throw err;
-        console.warn("APOD failed, trying the day before:", err);
-        return attempt(back + 1);
-      });
-    }
-
-    attempt(0)
-      .then(function (d) {
+    fetch(APOD_FEED)
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (posts) {
+        // Newest usable post (today's may be late or missing its picture)
+        var d = null;
+        for (var i = 0; !d && posts && i < posts.length; i++) d = toApod(posts[i]);
+        if (!d) throw new Error("No usable post in the feed");
         // Don't step backwards (e.g. two overlapping loads finishing out of order)
         if (apodData && apodData.date > d.date) return;
         try { localStorage.setItem(APOD_KEY, JSON.stringify(d)); } catch (e) {}
