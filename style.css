@@ -386,9 +386,143 @@ body.night .cal-bar { background: var(--label) !important; }
 .cal-time { font-size: 0.88rem; color: var(--secondary); margin-top: 0.1rem; }
 .cal-empty { margin-top: 0.8rem; font-size: 1rem; color: var(--secondary); }
 
+/* ---------- Widget stack (swipe up/down, like a Smart Stack) ---------- */
+.stack {
+  grid-area: quote;
+  position: relative;
+  min-height: 0;
+}
+
+.stack-pages {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  overflow-x: hidden;
+  overflow-y: scroll;
+  -webkit-overflow-scrolling: touch;
+  -webkit-scroll-snap-type: y mandatory;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-radius: 1.5rem;
+}
+.stack-pages::-webkit-scrollbar { display: none; }
+
+.stack-pages > .card {
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.stack-pages > .card + .card { margin-top: 1.1rem; }
+
+/* Page dots on the right edge */
+.stack-dots {
+  position: absolute;
+  top: 50%;
+  right: 0.6rem;
+  -webkit-transform: translateY(-50%);
+  transform: translateY(-50%);
+  z-index: 2;
+  pointer-events: none;
+}
+.stack-dots span {
+  display: block;
+  width: 0.36rem;
+  height: 0.36rem;
+  margin: 0.32rem 0;
+  border-radius: 50%;
+  background: var(--tertiary);
+  transition: background-color 0.3s ease;
+}
+.stack-dots span.on { background: var(--label); }
+body.on-apod .stack-dots span { background: rgba(255, 255, 255, 0.4); box-shadow: 0 0 0.3rem rgba(0, 0, 0, 0.6); }
+body.on-apod .stack-dots span.on { background: #fff; }
+body.night.on-apod .stack-dots span { background: var(--tertiary); }
+body.night.on-apod .stack-dots span.on { background: var(--label); }
+
+/* ---------- NASA Astronomy Picture of the Day ---------- */
+.apod {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  /* Text sits on the photo, so it stays light in day mode */
+  color: #fff;
+}
+body.night .apod { color: var(--label); }
+
+.apod-img {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1.2s ease, -webkit-filter 2s ease, filter 2s ease;
+}
+.apod-img.loaded { opacity: 1; }
+/* Night: a dim red monochrome version of the photo */
+body.night .apod-img { -webkit-filter: grayscale(1) brightness(0.5) contrast(1.15); filter: grayscale(1) brightness(0.5) contrast(1.15); }
+body.night .apod:after {
+  content: "";
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  background: #ff2a1f;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.apod-shade {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0) 22%),
+    linear-gradient(to top, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0) 45%);
+  transition: background-color 0.4s ease;
+}
+.apod.expanded .apod-shade { background-color: rgba(0, 0, 0, 0.72); }
+
+.apod-head, .apod-status, .apod-info { position: relative; z-index: 1; }
+.apod-head { color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+body.night .apod-head { color: var(--tint); }
+.apod-head svg { width: 1em; height: 1em; margin-right: 0.45em; fill: currentColor; }
+
+.apod-status {
+  margin-top: 0.8rem;
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+body.night .apod-status { color: var(--secondary); }
+.apod-status:empty { display: none; }
+
+.apod-info {
+  position: absolute;
+  right: 2rem;
+  bottom: 1.2rem;
+  left: 1.3rem;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+.apod-title {
+  font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  font-size: 1.6em;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.apod-meta {
+  margin-top: 0.25em;
+  font-size: 0.82em;
+  font-weight: 500;
+  opacity: 0.72;
+}
+.apod-text {
+  display: none;
+  margin-top: 0.8em;
+  font-family: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  line-height: 1.45;
+}
+.apod.expanded .apod-text { display: block; }
+
 /* ---------- Quote widget ---------- */
 .quote {
-  grid-area: quote;
   min-height: 0;
   display: -webkit-box;
   display: flex;

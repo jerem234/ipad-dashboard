@@ -20,5 +20,10 @@ window.DASHBOARD_CONFIG = {
   quoteMinutes: 60,
 
   // How often to refresh the weather (minutes)
-  weatherMinutes: 30
+  weatherMinutes: 30,
+
+  // NASA Astronomy Picture of the Day (swipe up on the quote to see it).
+  // "DEMO_KEY" works but is heavily rate-limited; a free personal key from
+  // https://api.nasa.gov is more reliable.
+  nasaApiKey: "DEMO_KEY"
 };

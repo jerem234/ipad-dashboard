@@ -8,6 +8,8 @@ A calm, Apple-style dashboard for an iPad mounted on the wall. It runs on any ho
   with highs, lows and chance of rain. Tap it to pick a city. Uses [Open-Meteo](https://open-meteo.com), so no API key or account is needed.
 - **Calendar** (optional): an "Up Next" card with your upcoming iCloud events
 - **Quote**: a random quote from `quotes.txt`, changing every hour or when you tap it
+- **NASA Picture of the Day**: swipe up on the quote to see NASA's Astronomy Picture of the Day; tap it to read
+  NASA's explanation, swipe down to go back
 - **Night mode**: from 9:30 PM to 6:00 AM everything turns dim red on black, like StandBy's night mode
 - Works in **landscape and portrait**, and text resizes so long quotes always fit
 
@@ -143,6 +145,7 @@ New quotes show up at the next quote change. Tap the quote on the iPad to change
 | `nightStart`, `nightEnd` | `"21:30"`, `"06:00"` | Night mode hours (24-hour time) |
 | `quoteMinutes` | `60` | How often the quote changes |
 | `weatherMinutes` | `30` | How often the weather refreshes |
+| `nasaApiKey` | `"DEMO_KEY"` | Key for the NASA picture. The demo key is rate-limited; a free key from api.nasa.gov is more reliable |
 
 After editing, reload the dashboard. The iPad also reloads itself every night at 3 AM.
 

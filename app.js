@@ -570,6 +570,150 @@
       });
   }
 
+  // ---------------- NASA Astronomy Picture of the Day ----------------
+
+  var APOD_KEY = "dashboard.apod";
+  var apodData = null;
+
+  // APOD publishes on US Eastern time, so "today" means today in New York
+  function easternDate(offsetDays) {
+    var d = new Date(Date.now() + (offsetDays || 0) * 86400000);
+    try {
+      var p = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"
+      }).formatToParts(d);
+      var get = function (t) { return p.filter(function (x) { return x.type === t; })[0].value; };
+      return get("year") + "-" + get("month") + "-" + get("day");
+    } catch (e) {
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    }
+  }
+
+  function fetchApod(date) {
+    var url = "https://api.nasa.gov/planetary/apod?thumbs=true&api_key=" +
+      encodeURIComponent(cfg.nasaApiKey || "DEMO_KEY") + (date ? "&date=" + date : "");
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (d) {
+      if (!isGoodApod(d)) throw new Error("Unusable entry for " + (d && d.date));
+      return d;
+    });
+  }
+
+  // NASA's API sometimes returns a placeholder (the site's logo and "NASA Science")
+  function isGoodApod(d) {
+    if (!d || !d.title || !d.date) return false;
+    if (/^(APOD\s*-\s*)?NASA Science$/i.test(d.title)) return false;
+    if (/nasa-logo/i.test(d.url || "")) return false;
+    return !!(apodImageUrl(d) || d.media_type === "video");
+  }
+
+  function apodImageUrl(d) {
+    if (d.media_type === "image") return d.url;
+    return d.thumbnail_url || ""; // videos: the API's thumbnail, when it has one
+  }
+
+  // Shrink the caption until it fits inside the card
+  function fitApod() {
+    var box = $("apodBox"), info = box.querySelector(".apod-info");
+    var rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    var size = 1.05 * rem;
+    info.style.fontSize = size + "px";
+    var room = box.clientHeight - 4 * rem; // leave the header clear
+    while (size > 0.6 * rem && info.offsetHeight > room) {
+      size *= 0.94;
+      info.style.fontSize = size + "px";
+    }
+  }
+
+  function renderApod(d) {
+    if (!d) return;
+    apodData = d;
+    $("apodTitle").textContent = d.title;
+    var p = d.date.split("-");
+    var meta = MONTHS[+p[1] - 1] + " " + +p[2];
+    if (d.copyright) meta += " · © " + d.copyright.replace(/\s+/g, " ").trim();
+    if (d.media_type !== "image") meta += " · Video";
+    $("apodMeta").textContent = meta;
+    $("apodText").textContent = d.explanation || "";
+
+    var img = $("apodImg"), src = apodImageUrl(d);
+    if (src && img.getAttribute("src") !== src) {
+      img.classList.remove("loaded");
+      img.onload = function () { img.classList.add("loaded"); };
+      img.onerror = function () { $("apodStatus").textContent = "Image unavailable"; };
+      img.src = src;
+    }
+    $("apodStatus").textContent = src ? "" : "Today’s picture is a video";
+    fitApod();
+  }
+
+  function loadApod() {
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem(APOD_KEY)); } catch (e) {}
+    if (!isGoodApod(cached)) cached = null;
+    if (cached && !apodData) renderApod(cached);
+    // Already have today's: no need to ask NASA again
+    if (cached && cached.date === easternDate()) return;
+
+    // Today's entry is sometimes late or broken. With a picture already on
+    // screen, keep it and try again next hour; with none, walk back a few days.
+    var tries = cached ? 0 : 3;
+    function attempt(back) {
+      return fetchApod(back ? easternDate(-back) : null).catch(function (err) {
+        if (back >= tries) throw err;
+        console.warn("APOD failed, trying the day before:", err);
+        return attempt(back + 1);
+      });
+    }
+
+    attempt(0)
+      .then(function (d) {
+        // Don't step backwards (e.g. two overlapping loads finishing out of order)
+        if (apodData && apodData.date > d.date) return;
+        try { localStorage.setItem(APOD_KEY, JSON.stringify(d)); } catch (e) {}
+        renderApod(d);
+      })
+      .catch(function (err) {
+        console.warn("APOD failed:", err);
+        if (!apodData) $("apodStatus").textContent = "Picture unavailable";
+      });
+  }
+
+  // Tap the picture to show / hide NASA's explanation
+  $("apodBox").addEventListener("click", function () {
+    if (!apodData || !apodData.explanation) return;
+    this.classList.toggle("expanded");
+    fitApod();
+  });
+
+  // ---------------- Widget stack (quote ⇅ picture) ----------------
+
+  var stackPage = 0;
+
+  function pageStep() {
+    return $("apodBox").offsetTop - $("quoteBox").offsetTop;
+  }
+
+  function updateStack() {
+    var step = pageStep();
+    var page = step > 0 ? Math.round($("stackPages").scrollTop / step) : 0;
+    if (page === stackPage) return;
+    stackPage = page;
+    var dots = document.querySelectorAll(".stack-dots span");
+    for (var i = 0; i < dots.length; i++) dots[i].classList.toggle("on", i === page);
+    document.body.classList.toggle("on-apod", page === 1);
+    if (page !== 1) $("apodBox").classList.remove("expanded");
+  }
+
+  $("stackPages").addEventListener("scroll", updateStack);
+
+  // After a rotation the pages change size; stay on the same one
+  function restoreStack() {
+    $("stackPages").scrollTop = stackPage * pageStep();
+  }
+
   // ---------------- Burn-in protection ----------------
   // Nudge the whole layout a few pixels every so often.
   function shiftPixels() {
@@ -605,17 +749,20 @@
   loadCalendar();
   setInterval(loadCalendar, 5 * 60 * 1000);
 
+  loadApod();
+  setInterval(loadApod, 60 * 60 * 1000); // only hits NASA when the day has changed
+
   setInterval(shiftPixels, 5 * 60 * 1000);
 
   var resizeTimer;
   window.addEventListener("resize", function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(relayout, 150);
+    resizeTimer = setTimeout(function () { relayout(); fitApod(); restoreStack(); }, 150);
   });
 
   // Refresh weather right away when the iPad wakes / the tab comes back
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden) { tick(); loadWeather(); loadCalendar(); }
+    if (!document.hidden) { tick(); loadWeather(); loadCalendar(); loadApod(); }
   });
 
   // Full reload once a day (3:00 AM) to pick up any changes to the dashboard itself

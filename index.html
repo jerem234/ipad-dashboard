@@ -46,18 +46,39 @@
       <div class="cal-body" id="calBody"></div>
     </section>
 
-    <section class="card quote" id="quoteBox">
-      <div class="card-head">
-        <svg class="q-glyph" viewBox="0 0 20 16" aria-hidden="true"><path d="M0 16V9.6C0 4.3 2.6 1.1 7.8 0l.9 1.9C5.9 3 4.5 4.9 4.3 7.6H8V16H0Zm11.6 0V9.6C11.6 4.3 14.2 1.1 19.4 0l.9 1.9C17.5 3 16.1 4.9 15.9 7.6h3.7V16h-8Z"/></svg>
-        <span>Quote</span>
+    <!-- Widget stack: swipe up/down between the quote and NASA's picture of the day -->
+    <div class="stack" id="stack">
+      <div class="stack-pages" id="stackPages">
+        <section class="card quote" id="quoteBox">
+          <div class="card-head">
+            <svg class="q-glyph" viewBox="0 0 20 16" aria-hidden="true"><path d="M0 16V9.6C0 4.3 2.6 1.1 7.8 0l.9 1.9C5.9 3 4.5 4.9 4.3 7.6H8V16H0Zm11.6 0V9.6C11.6 4.3 14.2 1.1 19.4 0l.9 1.9C17.5 3 16.1 4.9 15.9 7.6h3.7V16h-8Z"/></svg>
+            <span>Quote</span>
+          </div>
+          <div class="q-body" id="quoteBody">
+            <div id="quoteInner">
+              <blockquote id="quoteText"></blockquote>
+              <div class="cite" id="quoteCite"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card apod" id="apodBox" role="button" aria-label="NASA Astronomy Picture of the Day">
+          <img class="apod-img" id="apodImg" alt="">
+          <div class="apod-shade"></div>
+          <div class="card-head apod-head">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2l1.7 4.1 4.3.4-3.3 2.8 1 4.3L8 10.5l-3.7 2.3 1-4.3L2 5.7l4.3-.4z"/></svg>
+            <span>NASA Picture of the Day</span>
+          </div>
+          <div class="apod-status" id="apodStatus">Loading…</div>
+          <div class="apod-info">
+            <div class="apod-title" id="apodTitle"></div>
+            <div class="apod-meta" id="apodMeta"></div>
+            <p class="apod-text" id="apodText"></p>
+          </div>
+        </section>
       </div>
-      <div class="q-body" id="quoteBody">
-        <div id="quoteInner">
-          <blockquote id="quoteText"></blockquote>
-          <div class="cite" id="quoteCite"></div>
-        </div>
-      </div>
-    </section>
+      <div class="stack-dots" aria-hidden="true"><span class="on"></span><span></span></div>
+    </div>
   </main>
 
   <div class="picker" id="picker" hidden>
